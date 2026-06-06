@@ -1,0 +1,296 @@
+Tor Network Traffic Investigation Lab
+
+Project Overview
+
+This lab was performed to understand how the Tor network works, how traffic is routed through Tor, how DNS leaks can occur, and how a security analyst can investigate Tor-related traffic using Linux networking tools.
+
+---
+
+Objectives
+
+- Install and configure Tor
+- Verify Tor services
+- Understand SOCKS and transparent proxying
+- Investigate DNS behavior
+- Analyze active connections
+- Capture traffic with tcpdump and Wireshark
+- Document findings like a SOC analyst
+
+---
+
+Step 1: Install Tor
+
+sudo apt update
+sudo apt install tor -y
+
+Explanation
+
+This installs the Tor service and related files.
+
+Tor creates an anonymity network by routing traffic through multiple volunteer-operated nodes.
+
+Traffic flow:
+
+User → Guard Node → Relay Node → Exit Node → Destination
+
+This hides the user's public IP from the destination website.
+
+---
+
+Step 2: Verify Tor Installation
+
+which tor
+tor --version
+
+Explanation
+
+Verifies that Tor is installed and available in the system path.
+
+Expected output:
+
+/usr/sbin/tor
+Tor version 0.x.x
+
+---
+
+Step 3: Configure Tor
+
+Edit configuration file:
+
+sudo nano /etc/tor/torrc
+
+Add:
+
+VirtualAddrNetworkIPv4 10.192.0.0/10
+AutomapHostsOnResolve 1
+
+TransPort 9040
+DNSPort 5353
+
+Explanation
+
+VirtualAddrNetworkIPv4
+
+Creates virtual IP addresses for resolved hostnames.
+
+AutomapHostsOnResolve
+
+Automatically maps domain names to virtual addresses.
+
+TransPort
+
+Receives redirected TCP traffic.
+
+DNSPort
+
+Handles DNS requests securely through Tor.
+
+---
+
+Step 4: Verify Configuration
+
+tor --verify-config
+
+Explanation
+
+Checks for syntax errors in the Tor configuration.
+
+A common issue is incorrect capitalization:
+
+Incorrect:
+
+tranPort
+
+Correct:
+
+TransPort
+
+Tor configuration options are case-sensitive.
+
+---
+
+Step 5: Start Tor
+
+sudo systemctl restart tor@default
+sudo systemctl status tor@default
+
+Explanation
+
+Starts the actual Tor instance used by Kali Linux.
+
+---
+
+Step 6: Verify Listening Ports
+
+ss -lntp | grep -E '9040|9050|5353'
+
+Expected:
+
+127.0.0.1:9040
+127.0.0.1:9050
+127.0.0.1:5353
+
+Port Usage
+
+Port| Purpose
+9050| SOCKS Proxy
+9040| Transparent Proxy
+5353| DNS Proxy
+
+---
+
+Step 7: Test SOCKS Proxy
+
+curl --socks5 127.0.0.1:9050 ifconfig.me
+
+Explanation
+
+Sends traffic through Tor's SOCKS proxy.
+
+The returned IP should be different from the normal public IP.
+
+---
+
+Step 8: Inspect Running Processes
+
+ps aux | grep tor
+
+Explanation
+
+Shows active Tor processes.
+
+Useful during incident investigations.
+
+---
+
+Step 9: Monitor Active Connections
+
+ss -tpn
+
+Explanation
+
+Displays active TCP connections.
+
+Look for:
+
+- Local Tor connections
+- Remote relay connections
+- Established sessions
+
+---
+
+Step 10: Capture DNS Traffic
+
+sudo tcpdump -ni any port 53
+
+Explanation
+
+Captures DNS requests.
+
+Questions:
+
+- Are DNS requests visible?
+- Are requests leaving the machine?
+- Are requests redirected through Tor?
+
+---
+
+Step 11: Packet Capture
+
+Start capture:
+
+sudo tcpdump -i any -w tor.pcap
+
+Stop capture:
+
+CTRL+C
+
+Explanation
+
+Records packets for later analysis in Wireshark.
+
+---
+
+Step 12: Analyze Traffic with Wireshark
+
+Open:
+
+wireshark tor.pcap
+
+Investigation Goals
+
+- Observe destination IPs
+- Analyze TLS sessions
+- Identify Tor relay connections
+- Compare encrypted vs visible metadata
+
+---
+
+Can Wireshark Break Tor?
+
+No.
+
+Wireshark can:
+
+- Capture packets
+- Analyze protocols
+- Observe metadata
+
+Wireshark cannot:
+
+- Decrypt Tor circuits
+- Reveal destination websites inside Tor
+- Break Tor encryption
+
+What Wireshark can see:
+
+Your IP
+↓
+Tor Guard Node IP
+
+What Wireshark cannot see:
+
+Destination website
+Search queries
+Tor circuit contents
+
+---
+
+Security Analyst Findings
+
+Observed:
+
+- Tor service active
+- SOCKS proxy listening on 9050
+- Transparent proxy listening on 9040
+- DNS service listening on 5353
+- Encrypted outbound connections
+- Multiple relay nodes
+
+Tools Used:
+
+- Tor
+- Linux
+- tcpdump
+- Wireshark
+- curl
+- ss
+- systemctl
+
+---
+
+Skills Demonstrated
+
+- Linux Administration
+- Network Monitoring
+- Packet Analysis
+- Traffic Investigation
+- DNS Security
+- SOC Analysis
+- Tor Network Fundamentals
+
+---
+
+Conclusion
+
+This project provided practical experience in configuring Tor, analyzing encrypted network traffic, monitoring DNS activity, and performing investigations similar to those conducted by Security Operations Center (SOC) analysts. The lab demonstrated how anonymity networks function and how defenders can analyze traffic patterns without decrypting protected communications.
