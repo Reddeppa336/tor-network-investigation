@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 Tor Network Traffic Investigation Lab
 
 Overview
@@ -45,3 +46,7 @@ Skills Demonstrated
 Conclusion
 
 This lab provided practical experience in anonymity networks, traffic analysis, and security monitoring. The investigation demonstrated how Tor protects user privacy while also highlighting the visibility that network defenders still retain through metadata and traffic observation.
+=======
+# tor-network-investigation
+Hands-on cybersecurity lab exploring Tor network architecture, DNS leak analysis, packet inspection, traffic monitoring, and SOC-style network investigations using Linux and Wireshark.
+>>>>>>> 3d71d053ee77c467bd5f801f5cc2e41ec424387f
